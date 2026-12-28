@@ -1,0 +1,41 @@
+version: 2
+
+updates:
+  # Node.js dependencies (package.json / yarn.lock)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      # NestJS packages depend on each other, so keep them in one pull request.
+      nestjs:
+        patterns:
+          - '@nestjs/*'
+      # Major updates of all other packages get their own pull request.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Actions used in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - '*'
