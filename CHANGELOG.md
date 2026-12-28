@@ -2,6 +2,16 @@
 
 <!-- Changelog created using the [Simple Changelog](https://marketplace.visualstudio.com/items?itemName=tobiaswaelde.vscode-simple-changelog) extension for VS Code. -->
 
+## [1.2.0] - 2026-12-28
+### Changed
+- Run on Node.js 26 LTS
+- Update all dependencies, including NestJS 12 and Zod 4
+- Start the app from `dist/main.js` instead of the bundled `build/index.js`
+- Config file validation only accepts valid RFC UUIDs as `albumId`
+
+### Fixed
+- Load the assets of the Swagger UI again
+
 ## [1.1.0] - 2025-09-10
 ### Added
 - `SYNC_ON_START` environment variable to run initial sync on start
