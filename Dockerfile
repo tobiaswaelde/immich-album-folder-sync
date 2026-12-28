@@ -1,26 +1,29 @@
 ### ####################
 ### BUILDER
 ### ####################
-FROM node:lts-alpine AS builder
+FROM node:26-alpine AS builder
 
 # set working directory
 WORKDIR /app
 
 # install app dependencies
-RUN npm install --global yarn@1.22.22
-COPY package.json yarn.lock ./
-RUN ["yarn", "install", "--frozen-lockfile"]
+RUN npm install --global --allow-scripts=pnpm pnpm@12.31.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN ["pnpm", "install", "--frozen-lockfile"]
 
 # build app
 COPY . /app
-RUN ["yarn", "build"]
+RUN ["pnpm", "run", "build"]
+
+# keep only runtime dependencies
+RUN ["pnpm", "prune", "--prod"]
 
 
 
 ### ####################
 ### RUNNER
 ### ####################
-FROM node:lts-alpine AS runner
+FROM node:26-alpine AS runner
 
 # Apply Alpine security updates and install curl for the health check.
 RUN apk upgrade --no-cache && apk add --no-cache curl
@@ -31,7 +34,8 @@ WORKDIR /app
 
 # copy compiled app from builder stage
 COPY --from=builder /app/package.json ./
-COPY --from=builder /app/build ./build
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
 
 # export application port
 ENV PORT=3001
@@ -41,4 +45,4 @@ EXPOSE $PORT
 HEALTHCHECK CMD sh -c "curl -f http://localhost:$PORT/api/health || exit 1"
 
 # start app
-CMD ["node", "./build/index.js"]
+CMD ["node", "./dist/main.js"]

@@ -24,16 +24,7 @@ export type AssetExifInfo = {
 };
 
 export type AvatarColor =
-  | 'primary'
-  | 'pink'
-  | 'red'
-  | 'yellow'
-  | 'blue'
-  | 'green'
-  | 'purple'
-  | 'orange'
-  | 'gray'
-  | 'amber';
+  'primary' | 'pink' | 'red' | 'yellow' | 'blue' | 'green' | 'purple' | 'orange' | 'gray' | 'amber';
 export type AssetOwner = {
   avatarColor: AvatarColor;
   email: string;

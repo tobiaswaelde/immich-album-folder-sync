@@ -4,7 +4,7 @@ import { bool, cleanEnv, num, str } from 'envalid';
 
 // load .env file
 const envPath = path.resolve(process.cwd(), '.env');
-dotenv.config({ path: envPath });
+dotenv.config({ path: envPath, quiet: true });
 
 /**
  * Application environment variables

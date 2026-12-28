@@ -1,0 +1,7 @@
+allowBuilds:
+  # install-time telemetry only, not needed (pulled in by swagger-ui-dist)
+  '@scarf/scarf': false
+
+# Without this, pnpm writes the packageManager pin into pnpm-lock.yaml as a second
+# YAML document, and Dependabot then creates no security alerts or updates.
+pmOnFail: ignore
