@@ -1,0 +1,66 @@
+version: 2
+
+updates:
+  # Node.js dependencies (package.json and its lockfile)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      # NestJS packages depend on each other, so keep them in one pull request.
+      nestjs:
+        patterns:
+          - '@nestjs/*'
+      # Major updates of all other packages get their own pull request.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # typescript-eslint only supports TypeScript below 6.1. Remove both entries
+      # once it supports TypeScript 7, which ts-loader 10 requires.
+      - dependency-name: typescript
+        versions:
+          - '>=6.1.0'
+      - dependency-name: ts-loader
+        versions:
+          - '>=10.0.0'
+      # Must match the Node.js major version in the Dockerfile.
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+
+  # Actions used in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  # Base image in the Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: chore
+      include: scope
