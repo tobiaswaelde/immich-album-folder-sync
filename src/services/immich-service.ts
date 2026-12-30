@@ -2,6 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import * as qs from 'qs';
 import { ENV } from '../config/env';
 import { Asset } from '../types/immich/asset';
+import { AddAssetResult } from '../types/immich/add-asset-result';
 
 export class ImmichService {
   private readonly api: AxiosInstance;
@@ -34,13 +35,13 @@ export class ImmichService {
    * Add assets to an album.
    * @param {string} albumId The ID of the album to add assets to.
    * @param {string[]} assetIds The IDs of the assets to add to the album.
-   * @returns
+   * @returns {AddAssetResult[]} The result for each asset. Immich responds with a success status even if it rejects assets.
    */
-  public async addAssetsToAlbum(albumId: string, assetIds: string[]): Promise<void> {
+  public async addAssetsToAlbum(albumId: string, assetIds: string[]): Promise<AddAssetResult[]> {
     const data = {
       ids: assetIds,
     };
-    const res = await this.api.put(`/albums/${albumId}/assets`, data);
+    const res = await this.api.put<AddAssetResult[]>(`/albums/${albumId}/assets`, data);
     return res.data;
   }
   //#endregion

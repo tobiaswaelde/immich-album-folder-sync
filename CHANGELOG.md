@@ -5,6 +5,7 @@
 ## [Unreleased]
 ### Fixed
 - Recursive sync no longer includes sibling folders that share the same name prefix (e.g. `photos/2024-private` for `photos/2024`)
+- Folders are reported as failed if Immich rejects assets (e.g. because of missing permissions)
 
 ## [1.2.0] - 2026-12-28
 ### Changed
