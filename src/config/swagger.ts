@@ -1,25 +1,15 @@
 import { DocumentBuilder } from '@nestjs/swagger';
+import { PACKAGE_INFO } from './package-info';
 
 const documentBuilder = new DocumentBuilder()
-  .setTitle(process.env.npm_package_name ?? 'Immich Folder-Album Sync')
-  .setDescription(process.env.npm_package_description ?? '');
-
-// add version information
-if (process.env.npm_package_version) {
-  documentBuilder.setVersion(process.env.npm_package_version);
-}
+  .setTitle(PACKAGE_INFO.name)
+  .setDescription(PACKAGE_INFO.description ?? '')
+  .setVersion(PACKAGE_INFO.version);
 
 // add author information
-if (
-  process.env.npm_package_author_name &&
-  process.env.npm_package_author_url &&
-  process.env.npm_package_author_email
-) {
-  documentBuilder.setContact(
-    process.env.npm_package_author_name ?? '',
-    process.env.npm_package_author_url ?? '',
-    process.env.npm_package_author_email ?? '',
-  );
+if (PACKAGE_INFO.author) {
+  const { name, url, email } = PACKAGE_INFO.author;
+  documentBuilder.setContact(name ?? '', url ?? '', email ?? '');
 }
 
 export const swaggerConfig = documentBuilder.build();
