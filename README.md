@@ -1,7 +1,7 @@
 # Immich Album-Folder Sync
 
 ![Docker Build](https://github.com/tobiaswaelde/immich-album-folder-sync/actions/workflows/test-build.yml/badge.svg)
-![Docker Deploy](https://github.com/tobiaswaelde/immich-album-folder-sync/actions/workflows/deploy.yml/badge.svg)
+![Release](https://github.com/tobiaswaelde/immich-album-folder-sync/actions/workflows/release.yml/badge.svg)
 ![Version](https://img.shields.io/github/v/tag/tobiaswaelde/immich-album-folder-sync?label=version)
 
 This script helps keeping your [Immich](https://immich.app/) Albums in sync with your folders from external libraries.
@@ -18,6 +18,7 @@ If you are missing a feature or having trouble setting it up, feel free to creat
   - [🐋 Extending Immich Stack](#-extending-immich-stack)
 - [📡 API](#-api)
 - [📦 Changelog](#-changelog)
+- [🔖 Releases](#-releases)
 
 
 ## ✨ Features
@@ -107,3 +108,12 @@ If the port is published, you can access the API documentation after deployment 
 ## 📦 Changelog
 
 See the [CHANGELOG.md](./CHANGELOG.md) for details on what’s new in recent versions.
+
+
+## 🔖 Releases
+
+Releases are automated with [Changesets](https://changesets.dev):
+
+1. Run `pnpm changeset` for every change that should be released, and commit the generated file together with the change.
+2. Once it is merged into `main`, a pull request `chore: prepare release` gets created. It raises the version, updates the changelog and collects further changesets until it is merged.
+3. Merging this pull request runs the tests, publishes the Docker image and creates the tag and the GitHub release.

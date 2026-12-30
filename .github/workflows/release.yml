@@ -1,0 +1,104 @@
+name: Release
+
+# - changesets on main: create or update the pull request that raises the version
+# - version without a tag on main: publish the image, then create the tag and the GitHub release
+#
+# Everything happens in this workflow, because tags created with the GITHUB_TOKEN do not trigger
+# other workflows.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  state:
+    runs-on: ubuntu-latest
+    outputs:
+      action: ${{ steps.state.outputs.action }}
+      version: ${{ steps.state.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Determine release state
+        id: state
+        shell: bash # enables pipefail
+        run: .github/scripts/release-state.sh | tee -a "$GITHUB_OUTPUT"
+
+  version:
+    needs: state
+    if: needs.state.outputs.action == 'version'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+
+      - name: Install pnpm
+        run: npm install --global --allow-scripts=pnpm "$(jq -r .packageManager package.json)"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create or update release pull request
+        uses: changesets/action/version@v2.2.0
+        with:
+          script: pnpm changeset version
+          commit-message: 'chore: prepare release'
+          pr-title: 'chore: prepare release'
+
+  test:
+    needs: state
+    if: needs.state.outputs.action == 'publish'
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: [state, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.state.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # first, so that a missing changelog entry stops the release before anything is published
+      - name: Get release notes
+        run: .github/scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ needs.state.outputs.version }}
+
+      # last, so that a failed run can be repeated
+      - name: Create tag and GitHub release
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
