@@ -22,7 +22,7 @@ If you are missing a feature or having trouble setting it up, feel free to creat
 
 ## ✨ Features
 
-- 🗂️ Automatically syncs folders with Immich albums
+- 🗂️ Automatically adds the assets of your folders to Immich albums
 - 🔁 Recursive sync support
 - ⏱️ Cron-based sync scheduling
 - 🐋 Dockerized for easy deployment
@@ -37,29 +37,32 @@ If you are missing a feature or having trouble setting it up, feel free to creat
 | IMMICH_API_URL | string | yes      |               | Base URL to your Immich server (e.g. `'https://immich.domain.com'`)                          |
 | IMMICH_API_KEY | string | yes      |               | Immich [API Key](https://immich.app/docs/features/command-line-interface#obtain-the-api-key) |
 | SYNC_CRON      | string | no       | `'0 * * * *'` | Cron expression to sync (Default: every hour)                                                |
-| SYNC_ON_START  | bool   | no       | `false`       | If `true`, run initial sync on start                                                         |
+| SYNC_ON_START  | bool   | no       | `true`        | If `true`, run initial sync on start                                                         |
 
 
 
 ### 🛠️ Config File
-In the config file (`/app/config/folders.json`) you can define multiple album-folder pairs.
+In the config file (`/app/config/folders.json`) you can define multiple album-folder pairs. The comments below are only for explanation: the file has to be plain JSON without comments.
 
 ```jsonc
 [
   {
     "path": "path/to/your/folder", // omit trailing '/'
     "albumId": "00000000-0000-0000-0000-000000000000",
-    "recursive": true // if true, include subfolders
+    "recursive": true // include subfolders (default)
   },
-  // ... (more albums-folder pairs)
+  // ... (more album-folder pairs)
 ]
 ```
 
 | Property    | Required | Description                                                                                                 |
 | ----------- | -------- | ----------------------------------------------------------------------------------------------------------- |
-| `path`      | yes      | Absolute path to a [folder](https://immich.app/docs/features/folder-view/). Should not contain leading `/`. |
+| `path`      | yes      | Full path to a [folder](https://immich.app/docs/features/folder-view/), without leading or trailing `/`.    |
 | `albumId`   | yes      | The UUID in the URL when you open an album .                                                                |
-| `recursive` | no       | If set to `true`, all contents (including subfolders) of the given path will be added to the album.         |
+| `recursive` | no       | If `true` (default), assets from subfolders are added as well. Set to `false` to only add the folder itself. |
+
+> [!NOTE]
+> The sync only adds assets. Assets that are removed from a folder stay in the album.
 
 > [!TIP]
 > If an album is not found, a warning will get logged to the console and the sync continues with the next folder pair.
@@ -81,20 +84,24 @@ services:
     image: ghcr.io/tobiaswaelde/immich-album-folder-sync
     restart: always
     depends_on:
-      - server
+      - immich-server
+    ports:
+      - 127.0.0.1:3001:3001 # optional, to access the API
     volumes:
-      ./data/config:/app/config
+      - ./data/config:/app/config
     environment:
       IMMICH_API_URL: https://immich.domain.com
       IMMICH_API_KEY: your-immich-api-key
       SYNC_CRON: '0 * * * *'
-
 ```
 
 
 ## 📡 API
 
-You can access the API documentation after deployment at [`http://localhost:3001/api`](http://localhost:3001/api).
+If the port is published, you can access the API documentation after deployment at [`http://localhost:3001/api`](http://localhost:3001/api).
+
+> [!WARNING]
+> The API has no authentication. Only publish the port to networks you trust.
 
 
 ## 📦 Changelog
