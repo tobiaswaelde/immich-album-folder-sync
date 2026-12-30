@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { AxiosInstance, isAxiosError } from 'axios';
 import * as qs from 'qs';
 import { ENV } from '../config/env';
 import { Asset } from '../types/immich/asset';
@@ -22,12 +22,21 @@ export class ImmichService {
   }
 
   //#region albums
+  /**
+   * Get the information of an album.
+   * @param {string} albumId The ID of the album.
+   * @returns {any | null} The album or `null`, if it does not exist or is not accessible.
+   */
   public async getAlbumInfo(albumId: string): Promise<any | null> {
     try {
       const res = await this.api.get<any>(`/albums/${albumId}`);
       return res.data;
     } catch (err) {
-      return null;
+      // Immich responds with 400 if the album does not exist or the user has no access to it
+      if (isAxiosError(err) && [400, 404].includes(err.response?.status)) {
+        return null;
+      }
+      throw err;
     }
   }
 

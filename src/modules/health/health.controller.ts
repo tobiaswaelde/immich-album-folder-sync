@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { PACKAGE_INFO } from '../../config/package-info';
 import { HealthStatusDto } from './types/health-status.dto';
 import { HealthStatus } from './types/health-status';
 
@@ -12,14 +13,10 @@ export class HealthController {
   async getHealthStatus() {
     return new HealthStatusDto({
       status: HealthStatus.Online,
-      name: process.env.npm_package_name,
-      version: process.env.npm_package_version,
-      description: process.env.npm_package_description,
-      author: {
-        name: process.env.npm_package_author_name,
-        email: process.env.npm_package_author_email,
-        url: process.env.npm_package_author_url,
-      },
+      name: PACKAGE_INFO.name,
+      version: PACKAGE_INFO.version,
+      description: PACKAGE_INFO.description,
+      author: PACKAGE_INFO.author,
     });
   }
 }

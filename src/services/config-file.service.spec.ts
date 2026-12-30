@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { ConfigFileService } from './config-file.service';
+import { ConfigFileService, InvalidConfigError } from './config-file.service';
 
 let dir: string;
 
@@ -34,4 +34,21 @@ test('does not overwrite an existing config', async () => {
   fs.mkdirSync(ConfigFileService.configDir);
   fs.writeFileSync(ConfigFileService.filePath, JSON.stringify(config));
   assert.deepEqual(await ConfigFileService.load(), config);
+});
+
+test('reports the invalid property', async () => {
+  fs.mkdirSync(ConfigFileService.configDir);
+  fs.writeFileSync(ConfigFileService.filePath, '[{ "path": "photos/", "albumId": "x" }]');
+  await assert.rejects(ConfigFileService.load(), (err: Error) => {
+    assert.ok(err instanceof InvalidConfigError);
+    assert.match(err.message, /trailing slash/);
+    assert.match(err.message, /albumId/);
+    return true;
+  });
+});
+
+test('reports invalid JSON', async () => {
+  fs.mkdirSync(ConfigFileService.configDir);
+  fs.writeFileSync(ConfigFileService.filePath, '[ // comment');
+  await assert.rejects(ConfigFileService.load(), InvalidConfigError);
 });

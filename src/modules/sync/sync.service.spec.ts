@@ -1,6 +1,9 @@
 import * as assert from 'node:assert/strict';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, mock, test } from 'node:test';
+import { inspect } from 'node:util';
 import { ConfigFileService } from '../../services/config-file.service';
+import { Logger } from '@nestjs/common';
 import { ImmichService } from '../../services/immich-service';
 import { AddAssetResult } from '../../types/immich/add-asset-result';
 import { SyncService } from './sync.service';
@@ -71,4 +74,55 @@ test('assets that are already in the album are not a failure', async () => {
     ],
   );
   assert.deepEqual({ ...(result as object) }, { success: 1, failed: 0 });
+});
+
+/** Create an error like axios does for a rejected request, including the API key in the headers. */
+function axiosError(status: number) {
+  const config = { headers: new AxiosHeaders({ 'x-api-key': 'SECRET' }) };
+  const data = { message: 'Immich says no' };
+  const response = { status, data, statusText: '', headers: {}, config };
+  return new AxiosError(`Request failed with status code ${status}`, '', config, {}, response);
+}
+
+test('an album that fails to load counts as failed, but does not stop the sync', async () => {
+  mock.method(ConfigFileService, 'load', async () => [
+    { path: 'a', albumId: 'broken', recursive: false },
+    { path: 'b', albumId, recursive: false },
+  ]);
+  mock.method(ImmichService.prototype, 'getUniqueOriginalPaths', async () => new Set(['a', 'b']));
+  mock.method(ImmichService.prototype, 'getAlbumInfo', async (id: string) => {
+    if (id === 'broken') throw axiosError(403);
+    return { albumName: 'Album' };
+  });
+  mock.method(ImmichService.prototype, 'getAssetsByOriginalPath', async (): Promise<any[]> => []);
+  mock.method(ImmichService.prototype, 'addAssetsToAlbum', async () => []);
+
+  const result = await new SyncService().syncNow();
+  assert.deepEqual({ ...(result as object) }, { success: 1, failed: 1 });
+});
+
+test('the API key is not logged if a request fails', async () => {
+  const logged: unknown[] = [];
+  mock.method(Logger.prototype, 'error', (...args: unknown[]) => logged.push(...args));
+  mock.method(console, 'error', (...args: unknown[]) => logged.push(...args));
+  mock.method(ImmichService.prototype, 'getUniqueOriginalPaths', async () => {
+    throw axiosError(401);
+  });
+
+  await new SyncService().syncNow();
+  assert.match(inspect(logged), /401: Immich says no/);
+  assert.doesNotMatch(inspect(logged, { depth: null }), /SECRET/);
+});
+
+test('only missing albums are treated as not found', async () => {
+  const service = new ImmichService();
+  const respondWith = (status: number) =>
+    mock.method((service as any).api, 'get', async () => {
+      throw axiosError(status);
+    });
+
+  respondWith(400);
+  assert.equal(await service.getAlbumInfo(albumId), null);
+  respondWith(401);
+  await assert.rejects(service.getAlbumInfo(albumId), /401/);
 });
