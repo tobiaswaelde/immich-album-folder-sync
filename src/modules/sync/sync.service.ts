@@ -49,7 +49,9 @@ export class SyncService {
 
       if (cfg.recursive) {
         // find subfolders
-        const subfolders = [...folders.values()].filter((f) => f.startsWith(cfg.path));
+        const subfolders = [...folders.values()].filter(
+          (f) => f === cfg.path || f.startsWith(`${cfg.path}/`),
+        );
         this.logger.log(`Found ${subfolders.length} folders in '${cfg.path}'`);
 
         if (subfolders.length === 0) {

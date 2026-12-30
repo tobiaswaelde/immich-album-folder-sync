@@ -2,6 +2,10 @@
 
 <!-- Changelog created using the [Simple Changelog](https://marketplace.visualstudio.com/items?itemName=tobiaswaelde.vscode-simple-changelog) extension for VS Code. -->
 
+## [Unreleased]
+### Fixed
+- Recursive sync no longer includes sibling folders that share the same name prefix (e.g. `photos/2024-private` for `photos/2024`)
+
 ## [1.2.0] - 2026-12-28
 ### Changed
 - Run on Node.js 26 LTS
