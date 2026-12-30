@@ -7,6 +7,7 @@
 - Recursive sync no longer includes sibling folders that share the same name prefix (e.g. `photos/2024-private` for `photos/2024`)
 - Folders are reported as failed if Immich rejects assets (e.g. because of missing permissions)
 - The app no longer crashes on the first start if the config file does not exist
+- Correct the documented default values and the Docker Compose examples
 
 ## [1.2.0] - 2026-12-28
 ### Changed
@@ -17,6 +18,10 @@
 
 ### Fixed
 - Load the assets of the Swagger UI again
+
+## [1.1.1] - 2026-11-16
+### Fixed
+- Rebuild the Docker image with patched Alpine packages and without npm
 
 ## [1.1.0] - 2025-09-10
 ### Added
