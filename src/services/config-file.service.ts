@@ -6,6 +6,9 @@ import { Logger } from '@nestjs/common';
 
 const DEFAULT_CONFIG: Config = [];
 
+/** The content of the config file is invalid. */
+export class InvalidConfigError extends Error {}
+
 export class ConfigFileService {
   private static logger = new Logger(ConfigFileService.name);
 
@@ -35,6 +38,7 @@ export class ConfigFileService {
   /**
    * Load the config file from the file system.
    * @returns {ConfigDto} The loaded config.
+   * @throws {InvalidConfigError} If the file is not valid JSON or does not match the schema.
    */
   public static async load(): Promise<Config> {
     // create config file if it does not exist yet
@@ -43,8 +47,8 @@ export class ConfigFileService {
       ConfigFileService.logger.log(`Empty config file created at '${this.filePath}'`);
     }
 
+    const file = fs.readFileSync(this.filePath, 'utf-8');
     try {
-      const file = await fs.readFileSync(this.filePath, 'utf-8');
       const json = JSON.parse(file);
       ConfigFileService.logger.log(`Config file loaded from '${this.filePath}'`);
 
@@ -52,11 +56,12 @@ export class ConfigFileService {
       return config;
     } catch (err) {
       if (err instanceof ZodError) {
-        ConfigFileService.logger.error('Invalid config file format.');
-        ConfigFileService.logger.error(err.issues);
-      } else {
-        throw err;
+        throw new InvalidConfigError(`Invalid config file format:\n${z.prettifyError(err)}`);
       }
+      if (err instanceof SyntaxError) {
+        throw new InvalidConfigError(`Config file is not valid JSON: ${err.message}`);
+      }
+      throw err;
     }
   }
 

@@ -3,7 +3,7 @@ import { AppModule } from './app.module';
 import { SwaggerModule } from '@nestjs/swagger';
 import { swaggerConfig, swaggerTheme } from './config/swagger';
 import { ENV } from './config/env';
-import { ConfigFileService } from './services/config-file.service';
+import { ConfigFileService, InvalidConfigError } from './services/config-file.service';
 import { Logger } from '@nestjs/common';
 
 async function bootstrap() {
@@ -15,7 +15,14 @@ async function bootstrap() {
     logger: logger,
   });
 
-  const cfg = await ConfigFileService.load();
+  // create the config file on first start and report problems early
+  try {
+    await ConfigFileService.load();
+  } catch (err) {
+    // keep running, the config file gets reloaded on every sync
+    if (!(err instanceof InvalidConfigError)) throw err;
+    logger.error(err.message);
+  }
 
   // configuration
   app.getHttpAdapter().getInstance().disable('x-powered-by');

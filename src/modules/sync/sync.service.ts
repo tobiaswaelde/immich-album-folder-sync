@@ -4,6 +4,7 @@ import { ENV } from '../../config/env';
 import { ConfigFileService } from '../../services/config-file.service';
 import { ImmichService } from '../../services/immich-service';
 import { SyncResultDto } from '../../types/sync/sync-result.dto';
+import { describeError } from '../../utils/describe-error';
 
 type AlbumFolderRelation = {
   folder: string;
@@ -29,9 +30,12 @@ export class SyncService {
 
   /**
    * Get album folder relations based on the config file.
-   * @returns {Set<AlbumFolderRelation>} A set of folder-album relations.
+   * @returns The folder-album relations and the number of config entries whose album could not be loaded.
    */
-  private async getFolderAlbumRelations(): Promise<Set<AlbumFolderRelation>> {
+  private async getFolderAlbumRelations(): Promise<{
+    relations: Set<AlbumFolderRelation>;
+    failed: number;
+  }> {
     // find all folders found by immich
     const folders = await this.immichService.getUniqueOriginalPaths();
 
@@ -39,9 +43,17 @@ export class SyncService {
     const config = await ConfigFileService.load();
 
     const res: Set<AlbumFolderRelation> = new Set<AlbumFolderRelation>();
+    let failed = 0;
     for (const cfg of config) {
       // check if album exists
-      const albumInfo = await this.immichService.getAlbumInfo(cfg.albumId);
+      let albumInfo: any | null;
+      try {
+        albumInfo = await this.immichService.getAlbumInfo(cfg.albumId);
+      } catch (err) {
+        this.logger.error(`Failed to load album '${cfg.albumId}': ${describeError(err)}`);
+        failed++;
+        continue;
+      }
       if (!albumInfo) {
         this.logger.warn(`Album '${cfg.albumId}' not found in Immich.`);
         continue;
@@ -75,7 +87,7 @@ export class SyncService {
       }
     }
 
-    return res;
+    return { relations: res, failed };
   }
 
   private async syncAlbumFolderRelation(relation: AlbumFolderRelation) {
@@ -103,7 +115,7 @@ export class SyncService {
       }
     } catch (err) {
       this.logger.error(
-        `Failed to sync folder '${relation.folder}' into album '${relation.albumName}': ${err.message}`,
+        `Failed to sync folder '${relation.folder}' into album '${relation.albumName}': ${describeError(err)}`,
       );
       throw err;
     }
@@ -114,9 +126,9 @@ export class SyncService {
       this.logger.log('Start syncing...');
       this.isSyncing = true;
 
-      const albumFolderRelations = await this.getFolderAlbumRelations();
+      const { relations, failed: failedAlbums } = await this.getFolderAlbumRelations();
       const res = await Promise.allSettled(
-        albumFolderRelations.values().map((x) => this.syncAlbumFolderRelation(x)),
+        relations.values().map((x) => this.syncAlbumFolderRelation(x)),
       );
 
       const success = res.filter((x) => x.status === 'fulfilled');
@@ -131,11 +143,10 @@ export class SyncService {
 
       return new SyncResultDto({
         success: success.length,
-        failed: failed.length,
+        failed: failed.length + failedAlbums,
       });
     } catch (err) {
-      this.logger.error('Error while syncing');
-      console.error(err);
+      this.logger.error(`Error while syncing: ${describeError(err)}`);
     } finally {
       this.isSyncing = false;
     }

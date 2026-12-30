@@ -7,6 +7,10 @@
 - Recursive sync no longer includes sibling folders that share the same name prefix (e.g. `photos/2024-private` for `photos/2024`)
 - Folders are reported as failed if Immich rejects assets (e.g. because of missing permissions)
 - The app no longer crashes on the first start if the config file does not exist
+- The Immich API key no longer shows up in the logs if a request to Immich fails
+- An invalid config file is reported with a readable error message, and invalid JSON no longer stops the app
+- Connection and permission errors are no longer reported as "Album not found"
+- The health endpoint and the API documentation contain the app name and version again
 - Correct the documented default values and the Docker Compose examples
 
 ## [1.2.0] - 2026-12-28
