@@ -39,7 +39,7 @@ export class ConfigFileService {
   public static async load(): Promise<Config> {
     // create config file if it does not exist yet
     if (!fs.existsSync(this.filePath)) {
-      this.save(DEFAULT_CONFIG);
+      await this.save(DEFAULT_CONFIG);
       ConfigFileService.logger.log(`Empty config file created at '${this.filePath}'`);
     }
 

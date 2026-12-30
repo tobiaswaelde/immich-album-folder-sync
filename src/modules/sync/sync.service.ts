@@ -49,7 +49,9 @@ export class SyncService {
 
       if (cfg.recursive) {
         // find subfolders
-        const subfolders = [...folders.values()].filter((f) => f.startsWith(cfg.path));
+        const subfolders = [...folders.values()].filter(
+          (f) => f === cfg.path || f.startsWith(`${cfg.path}/`),
+        );
         this.logger.log(`Found ${subfolders.length} folders in '${cfg.path}'`);
 
         if (subfolders.length === 0) {
@@ -86,11 +88,22 @@ export class SyncService {
       this.logger.log(`Found ${assets.length} assets in folder '${relation.folder}'`);
 
       // add assets to album
-      await this.immichService.addAssetsToAlbum(relation.albumId, assetIds);
-      this.logger.log(`Added ${assets.length} assets to album '${relation.albumName}'`);
+      const results = await this.immichService.addAssetsToAlbum(relation.albumId, assetIds);
+      const added = results.filter((x) => x.success);
+      // assets that are already in the album are reported as duplicates
+      const rejected = results.filter((x) => !x.success && x.error !== 'duplicate');
+      const existing = results.length - added.length - rejected.length;
+      this.logger.log(
+        `Added ${added.length} assets to album '${relation.albumName}' (${existing} already in album)`,
+      );
+
+      if (rejected.length > 0) {
+        const reasons = [...new Set(rejected.map((x) => x.error ?? 'unknown'))].join(', ');
+        throw new Error(`Immich rejected ${rejected.length} assets (${reasons})`);
+      }
     } catch (err) {
       this.logger.error(
-        `Failed to sync folder '${relation.folder}' into album '${relation.albumName}'`,
+        `Failed to sync folder '${relation.folder}' into album '${relation.albumName}': ${err.message}`,
       );
       throw err;
     }

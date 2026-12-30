@@ -26,6 +26,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node ./dist/main.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "test": "node --require ts-node/register --require ./test/setup-env.js --test \"src/**/*.spec.ts\"",
     "dev": "pnpm run start:dev"
   },
   "dependencies": {
