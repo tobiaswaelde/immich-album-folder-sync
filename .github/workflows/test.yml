@@ -3,6 +3,8 @@ name: Lint & Test
 on:
   push:
     branches: ['**']
+  # used by the release workflow
+  workflow_call:
 
 permissions:
   contents: read
